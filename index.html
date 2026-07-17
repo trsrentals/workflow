@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRS AV — Odoo 19 Master Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0e1512;
+    --panel:#141d19;
+    --panel-2:#182420;
+    --line: rgba(212,183,124,0.18);
+    --line-soft: rgba(233,238,235,0.08);
+    --paper:#eef1ee;
+    --gold:#d4b77c;
+    --gold-bright:#e8cd94;
+    --teal:#5fa89a;
+    --teal-soft: rgba(95,168,154,0.16);
+    --text:#e9eeeb;
+    --text-dim:#a9b6b0;
+    --text-faint:#748179;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 600px at 12% -10%, rgba(95,168,154,0.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(212,183,124,0.08), transparent 55%),
+      var(--ink);
+    color:var(--text);
+    font-family:'DM Sans', sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{ background:var(--teal-soft); color:var(--text); }
+
+  a{ color:var(--gold-bright); }
+
+  /* ---------- Header / Masthead ---------- */
+  header.masthead{
+    padding:64px 8vw 40px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .eyebrow{
+    font-family:'DM Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:18px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:26px; height:1px; background:var(--teal);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Playfair Display', serif;
+    font-weight:600;
+    font-size:clamp(34px, 4.6vw, 58px);
+    letter-spacing:-0.01em;
+    margin:0 0 14px;
+    color:var(--paper);
+  }
+  h1 em{ font-style:italic; color:var(--gold-bright); font-weight:500; }
+  .subhead{
+    font-size:16px;
+    color:var(--text-dim);
+    max-width:640px;
+    margin:0 0 30px;
+  }
+  .meta-row{
+    display:flex; flex-wrap:wrap; gap:28px;
+    font-family:'DM Mono', monospace;
+    font-size:12px;
+    color:var(--text-faint);
+    letter-spacing:0.03em;
+    border-top:1px solid var(--line-soft);
+    padding-top:18px;
+  }
+  .meta-row b{ color:var(--text-dim); font-weight:500; }
+
+  /* ---------- Pipeline diagram ---------- */
+  .pipeline-wrap{
+    padding:44px 8vw 8px;
+  }
+  .pipeline{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0;
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+    background:var(--panel);
+  }
+  .pipe-node{
+    flex:1 1 150px;
+    padding:20px 16px;
+    position:relative;
+    border-right:1px solid var(--line-soft);
+    min-width:150px;
+  }
+  .pipe-node:last-child{ border-right:none; }
+  .pipe-node .tag{
+    font-family:'DM Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:6px;
+  }
+  .pipe-node .name{
+    font-family:'Playfair Display', serif;
+    font-size:19px;
+    color:var(--paper);
+    margin-bottom:4px;
+  }
+  .pipe-node .sub{
+    font-size:12px;
+    color:var(--text-faint);
+  }
+  .pipe-node::after{
+    content:"→";
+    position:absolute;
+    right:-13px; top:50%;
+    transform:translateY(-50%);
+    color:var(--gold);
+    font-size:16px;
+    z-index:2;
+    background:var(--panel);
+    width:24px; text-align:center;
+  }
+  .pipe-node:last-child::after{ content:""; }
+
+  /* ---------- Layout ---------- */
+  main{ padding:56px 8vw 100px; max-width:1180px; margin:0 auto; }
+
+  .toc{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(160px,1fr));
+    gap:10px;
+    margin-bottom:64px;
+  }
+  .toc a{
+    text-decoration:none;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    color:var(--text-dim);
+    font-size:13px;
+    font-family:'DM Mono', monospace;
+    display:flex; align-items:center; gap:10px;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .toc a:hover{ border-color:var(--teal); color:var(--paper); background:var(--panel); }
+  .toc a .num{ color:var(--gold); }
+
+  /* ---------- Phase sections ---------- */
+  section.phase{
+    margin-bottom:56px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    overflow:hidden;
+    scroll-margin-top:24px;
+  }
+  .phase-head{
+    padding:30px 34px 24px;
+    border-bottom:1px solid var(--line-soft);
+    display:flex;
+    gap:20px;
+    align-items:baseline;
+  }
+  .phase-num{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-size:15px;
+    color:var(--teal);
+    min-width:64px;
+  }
+  .phase-title{
+    font-family:'Playfair Display', serif;
+    font-size:26px;
+    color:var(--paper);
+    margin:0 0 4px;
+  }
+  .phase-dept{
+    font-family:'DM Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+
+  .steps{ padding:8px 34px 8px; }
+  .step{
+    display:grid;
+    grid-template-columns:56px 1fr;
+    gap:18px;
+    padding:22px 0;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .step:last-child{ border-bottom:none; }
+  .step-badge{
+    font-family:'DM Mono', monospace;
+    font-size:12px;
+    color:var(--teal);
+    border:1px solid var(--line);
+    border-radius:8px;
+    height:32px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--teal-soft);
+  }
+  .step-body b.step-title{ color:var(--paper); font-weight:600; }
+  .step-body{ font-size:14.5px; color:var(--text-dim); }
+  .step-body ul{ margin:10px 0 0; padding-left:20px; }
+  .step-body li{ margin-bottom:6px; }
+  .step-body code, .step-body .odoo{
+    font-family:'DM Mono', monospace;
+    font-size:12.5px;
+    background:rgba(212,183,124,0.10);
+    color:var(--gold-bright);
+    padding:1px 6px;
+    border-radius:5px;
+  }
+  .callout{
+    margin-top:10px;
+    border-left:2px solid var(--gold);
+    padding:8px 14px;
+    background:rgba(212,183,124,0.06);
+    font-size:13px;
+    color:var(--text-dim);
+    border-radius:0 8px 8px 0;
+  }
+
+  /* ---------- Notes ---------- */
+  .notes-block{
+    margin-top:14px;
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    background:rgba(233,238,235,0.02);
+  }
+  .notes-block .notes-label{
+    font-family:'DM Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin-bottom:8px;
+    display:block;
+  }
+  textarea.note-input{
+    width:100%;
+    min-height:52px;
+    resize:vertical;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--line-soft);
+    color:var(--text);
+    font-family:'DM Sans', sans-serif;
+    font-size:13.5px;
+    padding:4px 2px 8px;
+    outline:none;
+  }
+  textarea.note-input::placeholder{ color:var(--text-faint); }
+  textarea.note-input:focus{ border-bottom-color:var(--teal); }
+
+  .extra-note{ margin-top:10px; }
+  .extra-note-row{
+    display:flex; gap:8px; align-items:flex-start; margin-top:10px;
+  }
+  .extra-note-row textarea{ flex:1; }
+  .remove-note{
+    background:none; border:1px solid var(--line);
+    color:var(--text-faint);
+    border-radius:6px;
+    font-size:11px;
+    padding:6px 8px;
+    cursor:pointer;
+    font-family:'DM Mono', monospace;
+  }
+  .remove-note:hover{ border-color:#c96a5c; color:#e08b7e; }
+
+  .add-note-btn{
+    margin-top:12px;
+    background:none;
+    border:1px solid var(--teal);
+    color:var(--teal);
+    font-family:'DM Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.05em;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+  }
+  .add-note-btn:hover{ background:var(--teal); color:var(--ink); }
+
+  /* ---------- Phase-level general notes ---------- */
+  .phase-notes{
+    padding:20px 34px 30px;
+    border-top:1px solid var(--line-soft);
+  }
+  .phase-notes .notes-label{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-size:14px;
+    color:var(--gold-bright);
+    margin-bottom:10px;
+    display:block;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; justify-content:flex-end; gap:10px;
+    padding:14px 8vw;
+    background:rgba(14,21,18,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .btn{
+    font-family:'DM Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.04em;
+    padding:10px 18px;
+    border-radius:9px;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--text-dim);
+    transition:all .15s ease;
+  }
+  .btn:hover{ border-color:var(--gold); color:var(--paper); }
+  .btn.primary{
+    background:var(--gold);
+    color:#1c1608;
+    border-color:var(--gold);
+    font-weight:600;
+  }
+  .btn.primary:hover{ background:var(--gold-bright); border-color:var(--gold-bright); }
+
+  footer{
+    padding:40px 8vw 70px;
+    color:var(--text-faint);
+    font-size:12px;
+    font-family:'DM Mono', monospace;
+    border-top:1px solid var(--line-soft);
+  }
+
+  /* ---------- Print ---------- */
+  @media print{
+    .toolbar{ display:none; }
+    body{ background:#fff; color:#1a1f1c; }
+    header.masthead{ padding:0 0 20px; border-bottom:2px solid #1a1f1c; }
+    h1{ color:#12160f; }
+    .subhead, .meta-row, .meta-row b{ color:#333; }
+    .eyebrow{ color:#333; }
+    .eyebrow::before{ background:#333; }
+    .pipeline-wrap{ padding:20px 0; }
+    .pipeline{ background:#fff; border-color:#999; }
+    .pipe-node{ border-color:#ccc; }
+    .pipe-node .name{ color:#12160f; }
+    .pipe-node .tag{ color:#555; }
+    .pipe-node .sub{ color:#666; }
+    .pipe-node::after{ background:#fff; color:#333; }
+    main{ padding:24px 0; max-width:100%; }
+    .toc{ display:none; }
+    section.phase{
+      background:#fff; border:1px solid #999; break-inside:avoid;
+      page-break-inside:avoid; margin-bottom:26px;
+    }
+    .phase-head{ border-bottom:1px solid #ccc; }
+    .phase-title{ color:#12160f; }
+    .phase-dept, .phase-num{ color:#444; }
+    .step{ border-bottom:1px solid #ddd; break-inside:avoid; }
+    .step-badge{ background:#eee; border-color:#bbb; color:#333; }
+    .step-body{ color:#222; }
+    .step-body code, .step-body .odoo{ background:#f0e7d2; color:#5c4a1f; }
+    .callout{ background:#f7f2e6; color:#333; border-left-color:#a8863f; }
+    .notes-block{ border-color:#999; background:#fafafa; }
+    textarea.note-input{ color:#12160f; border-bottom-color:#bbb; }
+    .add-note-btn{ display:none; }
+    .remove-note{ display:none; }
+    .phase-notes .notes-label{ color:#5c4a1f; }
+    footer{ display:none; }
+    a{ color:#12160f; text-decoration:underline; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="btn" id="clearBtn">Clear all notes</button>
+  <button class="btn primary" id="printBtn">Print / Save as PDF</button>
+</div>
+
+<header class="masthead">
+  <div class="eyebrow">TRS AV · Internal Training</div>
+  <h1>The Master Workflow, <em>Odoo 19</em></h1>
+  <p class="subhead">A walkthrough of how a job moves from first contact to final payment — CRM, Rental, Replenishment, Purchase, Operations, and Accounting, in order. Add your own notes wherever you have a question or a wrinkle from real jobs — this copy is meant to be marked up.</p>
+  <div class="meta-row">
+    <div><b>Scope:</b> Full lead-to-cash cycle</div>
+    <div><b>Departments:</b> 6</div>
+    <div><b>Steps:</b> 17</div>
+    <div><b>Use:</b> Fill in notes below, then print or save as PDF to keep a record</div>
+    <div><b>Format:</b> Recorded walkthrough first — followed by a live call for deep-dive & Q&A</div>
+  </div>
+</header>
+
+<div class="pipeline-wrap">
+  <div class="pipeline">
+    <div class="pipe-node"><div class="tag">01 · Lead</div><div class="name">CRM</div><div class="sub">Contact & Opportunity</div></div>
+    <div class="pipe-node"><div class="tag">02 · Quote/SO</div><div class="name">Rental</div><div class="sub">Estimate & Booking</div></div>
+    <div class="pipe-node"><div class="tag">03 · MTO</div><div class="name">Replenishment</div><div class="sub">Staging Area</div></div>
+    <div class="pipe-node"><div class="tag">04 · PO</div><div class="name">Purchase</div><div class="sub">Vendor Order</div></div>
+    <div class="pipe-node"><div class="tag">05 · On-site</div><div class="name">Operations</div><div class="sub">Delivery / Return</div></div>
+    <div class="pipe-node"><div class="tag">06 · Wrap-up</div><div class="name">Accounting</div><div class="sub">Invoice / Payment</div></div>
+  </div>
+</div>
+
+<div class="pipeline-wrap" style="padding-top:0;">
+  <div class="callout" style="margin-top:24px; border-left-color:var(--teal);">
+    <b style="color:var(--paper);">Key focus areas for the trainer — called out inline at the relevant step below:</b>
+    <ul style="margin:10px 0 0; padding-left:20px;">
+      <li><b>The Three-Way Match</b> — how the Purchase Order, the physical warehouse receipt, and the vendor bill link together to prevent payment errors (see Steps 11, 12, 15).</li>
+      <li><b>Equipment Tracking</b> — exactly where to look to see what gear is currently outstanding for pickup (see Steps 13–14).</li>
+      <li><b>Handling Exceptions</b> — logging partial deliveries, damaged returns, or shorted vendor shipments (see Steps 12 & 14).</li>
+    </ul>
+  </div>
+</div>
+
+<main>
+
+  <nav class="toc">
+    <a href="#phase1"><span class="num">01</span> Inbound & Qualification</a>
+    <a href="#phase2"><span class="num">02</span> Estimating & Quoting</a>
+    <a href="#phase3"><span class="num">03</span> Booking & Confirmation</a>
+    <a href="#phase4"><span class="num">04</span> Sourcing & Procurement</a>
+    <a href="#phase5"><span class="num">05</span> On-Site Execution</a>
+    <a href="#phase6"><span class="num">06</span> Post-Event Wrap-up</a>
+    <a href="#not-covered"><span class="num">—</span> Not in Scope</a>
+  </nav>
+
+  <!-- PHASE 1 -->
+  <section class="phase" id="phase1">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;01</div>
+      <div>
+        <div class="phase-title">Inbound & Qualification</div>
+        <div class="phase-dept">CRM Department</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">01</div>
+        <div class="step-body">
+          <b class="step-title">Enter Contact & Create Lead</b> — A new corporate client or meeting planner reaches out. The sales team enters their contact details in Odoo CRM and logs a new Opportunity.
+          <div class="notes-block" data-notes-id="p1s1">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">02</div>
+        <div class="step-body">
+          <b class="step-title">Log Discovery & Details</b> — Rep logs the essential event parameters directly into the internal chatter:
+          <ul>
+            <li>Event Date</li>
+            <li>Venue / Location</li>
+            <li>Target Budget</li>
+            <li>High-Level Gear Needs</li>
+          </ul>
+          <div class="notes-block" data-notes-id="p1s2">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">03</div>
+        <div class="step-body">
+          <b class="step-title">Move Stage</b> — The opportunity is dragged from <span class="odoo">Prospecting</span> to <span class="odoo">Qualified</span>.
+          <div class="notes-block" data-notes-id="p1s3">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="1"></div>
+      <button class="add-note-btn" data-phase="1">+ Add a note</button>
+    </div>
+  </section>
+
+  <!-- PHASE 2 -->
+  <section class="phase" id="phase2">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;02</div>
+      <div>
+        <div class="phase-title">Estimating & Quoting</div>
+        <div class="phase-dept">Sales / Rental Department</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">04</div>
+        <div class="step-body">
+          <b class="step-title">Generate Quote</b> — Inside the Opportunity card, the rep clicks <span class="odoo">New Quotation</span>. Odoo creates a matching record in the Rental App, linking them forever.
+          <div class="notes-block" data-notes-id="p2s4">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">05</div>
+        <div class="step-body">
+          <b class="step-title">Set Global Details</b>
+          <ul>
+            <li>Select the exact Rental Period (dates/times) using the calendar selector.</li>
+            <li>Set the Delivery Address to the exact venue / job site under the <span class="odoo">Other Info</span> tab.</li>
+          </ul>
+          <div class="notes-block" data-notes-id="p2s5">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">06</div>
+        <div class="step-body">
+          <b class="step-title">Line-Item Routing (Crucial Choice)</b> — The rep adds the specific equipment to the order lines and looks at the Route column:
+          <ul>
+            <li><b>If Sub-Contracting:</b> Leave the route as <span class="odoo">Replenish on Order (MTO)</span>.</li>
+            <li><b>If Local Fulfillment:</b> Clear the field completely (leave it blank) so Odoo doesn't buy anything.</li>
+          </ul>
+          <div class="callout">This is the single most important decision point in the whole workflow — it determines whether Phase 4 (Procurement) fires at all.</div>
+          <div class="notes-block" data-notes-id="p2s6">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">07</div>
+        <div class="step-body">
+          <b class="step-title">Send & Await Signature</b> — The quote is emailed to the client via Odoo for digital signature / approval.
+          <div class="notes-block" data-notes-id="p2s7">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="2"></div>
+      <button class="add-note-btn" data-phase="2">+ Add a note</button>
+    </div>
+  </section>
+
+  <!-- PHASE 3 -->
+  <section class="phase" id="phase3">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;03</div>
+      <div>
+        <div class="phase-title">Booking & Confirmation</div>
+        <div class="phase-dept">Sales & Logistics Coordination</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">08</div>
+        <div class="step-body">
+          <b class="step-title">Confirm Customer Order</b> — Once signed, the sales rep clicks <span class="odoo">Confirm</span> on the Rental Order.
+          <ul>
+            <li><b>System Result:</b> A bold "Booked" banner appears on the order.</li>
+            <li><b>If Route was MTO:</b> Odoo instantly fires a background signal to the procurement staging area.</li>
+          </ul>
+          <div class="notes-block" data-notes-id="p3s8">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="3"></div>
+      <button class="add-note-btn" data-phase="3">+ Add a note</button>
+    </div>
+  </section>
+
+  <!-- PHASE 4 -->
+  <section class="phase" id="phase4">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;04</div>
+      <div>
+        <div class="phase-title">Sourcing & Procurement</div>
+        <div class="phase-dept">Procurement / Purchasing Department</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">09</div>
+        <div class="step-body">
+          <b class="step-title">Open the Staging Area</b> — The purchasing agent opens <span class="odoo">Inventory → Operations → Replenishment</span>.
+          <div class="notes-block" data-notes-id="p4s9">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">10</div>
+        <div class="step-body">
+          <b class="step-title">Assign Vendor & Cost</b> — They locate the item tied to the client's Sales Order number (e.g., SO1042). They use the dropdown to select a local vendor, type in the custom negotiated sub-rental rate, and click <span class="odoo">Order Once</span>.
+          <div class="notes-block" data-notes-id="p4s10">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">11</div>
+        <div class="step-body">
+          <b class="step-title">Finalize & Confirm Vendor PO</b>
+          <ul>
+            <li>The agent jumps to the Purchase App and opens the newly generated Draft PO (RFQ).</li>
+            <li>They double-check that the Deliver To address under <span class="odoo">Other Info</span> is perfectly pointing to the client's event venue.</li>
+            <li>They click <span class="odoo">Confirm Order</span>, transforming it into an official Purchase Order, and email it to the vendor.</li>
+          </ul>
+          <div class="callout"><b>The System Link:</b> Odoo automatically ties this PO to the original customer Rental Order. Both are cross-referenced on screen.</div>
+          <div class="callout"><b>Key Focus — The Three-Way Match (leg 1 of 3):</b> This confirmed PO is the first document in the match. Odoo will later compare it against the warehouse receipt (Step 12) and the vendor bill (Step 15) — quantities and pricing need to agree across all three before a payment should go out.</div>
+          <div class="notes-block" data-notes-id="p4s11">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="4"></div>
+      <button class="add-note-btn" data-phase="4">+ Add a note</button>
+    </div>
+  </section>
+
+  <!-- PHASE 5 -->
+  <section class="phase" id="phase5">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;05</div>
+      <div>
+        <div class="phase-title">On-Site Execution & Delivery</div>
+        <div class="phase-dept">Operations / Tech Department</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">12</div>
+        <div class="step-body">
+          <b class="step-title">Vendor Receipt (Vendor Delivery Confirmation)</b> — Digitally "receiving" the items into our system when they arrive from the vendor. This step covers <b>both</b> sourcing paths:
+          <ul>
+            <li><b>Full subcontract:</b> the vendor delivers sub-rented gear directly to the venue. The on-site tech inspects it and marks the items as <span class="odoo">Received</span> in the Purchase module.</li>
+            <li><b>Local short:</b> we pick up or receive extra gear from a local vendor to fill a gap in our own inventory — received back at our warehouse (or the venue) the same way, tied to the same PO.</li>
+          </ul>
+          <div class="callout"><b>Key Focus — The Three-Way Match (leg 2 of 3):</b> This receipt is what Odoo checks the PO quantities against. It's also your record if there's a shortage or damage on arrival.</div>
+          <div class="callout"><b>Key Focus — Handling Exceptions:</b> If a vendor shipment arrives short, damaged, or only partially delivered, log the actual quantity/condition received (not the PO quantity) before marking it Received. Note the discrepancy in the chatter so Purchasing and Accounting see it before the bill is matched in Step 15.</div>
+          <div class="notes-block" data-notes-id="p5s12">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">13</div>
+        <div class="step-body">
+          <b class="step-title">Order Delivery (Customer Pickup / Sign-off)</b> — Documenting that the gear has been delivered/dispatched to the client. The tech opens the client's original Rental Order in Odoo and clicks <span class="odoo">Pick Up</span> to officially transition the gear status from "Reserved" to "Out on Site."
+          <div class="callout"><b>Key Focus — Equipment Tracking:</b> Once an order is marked "Out on Site," it shows up on the Rental app's outstanding/pickup dashboard — that's the place to check what gear is currently in the field and due back, rather than digging through individual Sales Orders.</div>
+          <div class="notes-block" data-notes-id="p5s13">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="5"></div>
+      <button class="add-note-btn" data-phase="5">+ Add a note</button>
+    </div>
+  </section>
+
+  <!-- PHASE 6 -->
+  <section class="phase" id="phase6">
+    <div class="phase-head">
+      <div class="phase-num">Phase&nbsp;06</div>
+      <div>
+        <div class="phase-title">Post-Event & Financial Wrap-up</div>
+        <div class="phase-dept">Accounting Department</div>
+      </div>
+    </div>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-badge">14</div>
+        <div class="step-body">
+          <b class="step-title">Return / Pickup Logistics</b> — The event concludes. The gear is packed up or retrieved (by us or by the vendor, for sub-rented items). Operations clicks <span class="odoo">Return</span> on the Rental Order to mark it safe and clear inventory availability.
+          <div class="callout"><b>Key Focus — Equipment Tracking:</b> Until Return is clicked, the item stays on the outstanding/pickup list from Step 13 — this is how the team manages the log of what's still owed back from the field.</div>
+          <div class="callout"><b>Key Focus — Handling Exceptions:</b> If gear comes back damaged or short, log the condition/quantity on the return before clicking Return — don't mark a damaged or incomplete return as a clean one. Flag it in the chatter so it's visible to Accounting before invoicing/vendor billing.</div>
+          <div class="notes-block" data-notes-id="p6s14">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">15</div>
+        <div class="step-body">
+          <b class="step-title">Vendor Bill Verification (Accounts Payable)</b> — The vendor sends their invoice. Accounting logs it against the original PO in Odoo, checking that pricing and quantities match what was ordered <i>and</i> what was actually received, before it hits Accounts Payable — then schedules the payment.
+          <div class="callout"><b>Key Focus — The Three-Way Match (leg 3 of 3):</b> Odoo lines up the PO (Step 11), the warehouse receipt (Step 12), and this vendor bill. If any of the three disagree on quantity or price, stop and resolve it before confirming the bill — that mismatch is exactly what this match is designed to catch.</div>
+          <div class="notes-block" data-notes-id="p6s15">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">16</div>
+        <div class="step-body">
+          <b class="step-title">Customer Invoice (Accounts Receivable)</b> — Accounting clicks <span class="odoo">Create Invoice</span> directly from the client's Rental Order. The exact rental dates and lines populate automatically.
+          <div class="notes-block" data-notes-id="p6s16">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-badge">17</div>
+        <div class="step-body">
+          <b class="step-title">Collect Payment</b> — The customer pays via credit card (Stripe integration) or check. Accounting registers the payment, and Odoo slaps a bright green "Paid" ribbon across the screen.
+          <div class="notes-block" data-notes-id="p6s17">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="6"></div>
+      <button class="add-note-btn" data-phase="6">+ Add a note</button>
+    </div>
+  </section>
+
+  <section class="phase" id="not-covered" style="opacity:0.82;">
+    <div class="phase-head">
+      <div class="phase-num">Not in<br>Scope</div>
+      <div>
+        <div class="phase-title">Outside This Training</div>
+        <div class="phase-dept">Separate session — not the Odoo order-to-cash flow</div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-badge">—</div>
+        <div class="step-body">
+          <b class="step-title">Calendar Workflow (currently Google Calendar)</b> — How the team should be using calendar for scheduling/coordination alongside Odoo. This is a separate topic from the order-to-cash flow above and needs its own training doc.
+          <div class="notes-block" data-notes-id="ncs1">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-badge">—</div>
+        <div class="step-body">
+          <b class="step-title">Employee Time Tracking & Payroll (Odoo / Gusto)</b> — Best-practice workflow for logging hours and running payroll across Odoo and Gusto. Also outside the scope of this document — flagged here as a follow-up training to schedule separately.
+          <div class="notes-block" data-notes-id="ncs2">
+            <span class="notes-label">Notes</span>
+            <textarea class="note-input" placeholder="Add a note, question, or clarification about this step…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phase-notes">
+      <span class="notes-label">General notes on this phase</span>
+      <div class="notes-container" data-phase="7"></div>
+      <button class="add-note-btn" data-phase="7">+ Add a note</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  TRS AV — Odoo 19 Master Workflow · Internal Training Document · Fill in notes, then use "Print / Save as PDF" in the toolbar to keep a record.
+</footer>
+
+<script>
+  // Add a free-form note row to a phase's general notes container
+  document.querySelectorAll('.add-note-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var phase = btn.getAttribute('data-phase');
+      var container = document.querySelector('.notes-container[data-phase="' + phase + '"]');
+      var row = document.createElement('div');
+      row.className = 'extra-note-row';
+
+      var ta = document.createElement('textarea');
+      ta.className = 'note-input';
+      ta.placeholder = 'Add a general note, question, or follow-up for this phase…';
+      ta.rows = 2;
+
+      var removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-note';
+      removeBtn.type = 'button';
+      removeBtn.textContent = '✕ Remove';
+      removeBtn.addEventListener('click', function(){ row.remove(); });
+
+      row.appendChild(ta);
+      row.appendChild(removeBtn);
+      container.appendChild(row);
+      ta.focus();
+    });
+  });
+
+  // Print
+  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+
+  // Clear all notes
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    if(!confirm('Clear all notes on this page? This cannot be undone.')) return;
+    document.querySelectorAll('.note-input').forEach(function(t){ t.value = ''; });
+    document.querySelectorAll('.extra-note-row').forEach(function(r){ r.remove(); });
+  });
+</script>
+
+</body>
+</html>
